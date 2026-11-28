@@ -10,8 +10,8 @@ related:
 - Homotopicity
 - Enantiotopicity
 - Diastereotopicity
-- References: []
-- Aliases:
+References: []
+Aliases:
 - Chemically Equivalent Nuclei
 
 ---
