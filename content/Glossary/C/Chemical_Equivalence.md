@@ -65,7 +65,7 @@ The distinction is particularly important when analysing second-order NMR spectr
 
 Related Concepts
 
-- [[Chemical Equivalence]]
+- [[Chemical_Equivalence]]
 - Scalar Coupling
 - Spin Systems
 
