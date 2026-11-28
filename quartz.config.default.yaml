@@ -88,8 +88,8 @@ plugins:
       renderEngine: katex
     order: 80
   - source: "@quartz-community/citations"
-  enabled: true
-  options:
+    enabled: true
+    options:
     bibliographyFile: "./bibliography.bib"
     suppressBibliography: false
     linkCitations: true
