@@ -93,7 +93,7 @@ plugins:
       bibliographyFile: "./bibliography.bib"
       suppressBibliography: false
       linkCitations: true
-      csl: nature
+      csl: vancouver
   - source: "@quartz-community/ox-hugo"
     enabled: false
     order: 91
