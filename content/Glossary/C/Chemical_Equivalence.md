@@ -72,7 +72,3 @@ Related Concepts
 Historical Context
 
 To be completed.
-
-References
-
-To be completed.
