@@ -87,9 +87,13 @@ plugins:
     options:
       renderEngine: katex
     order: 80
-  - source: "@quartz-community/citations"
-    enabled: false
-    order: 85
+  - source: github:quartz-community/citations
+  enabled: true
+  options:
+    bibliographyFile: "./bibliography.bib"
+    suppressBibliography: false
+    linkCitations: true
+    csl: nature
   - source: "@quartz-community/ox-hugo"
     enabled: false
     order: 91
