@@ -52,6 +52,11 @@ jobs:
       - name: Build Quartz
         run: npx quartz build
 
+      - name: Inspect generated pages
+        run: |
+          echo "Generated glossary files:"
+          find public -type f | sort | grep -i glossary || true
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
