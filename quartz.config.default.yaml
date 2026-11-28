@@ -90,10 +90,10 @@ plugins:
   - source: "@quartz-community/citations"
     enabled: true
     options:
-    bibliographyFile: "./bibliography.bib"
-    suppressBibliography: false
-    linkCitations: true
-    csl: nature
+      bibliographyFile: "./bibliography.bib"
+      suppressBibliography: false
+      linkCitations: true
+      csl: nature
   - source: "@quartz-community/ox-hugo"
     enabled: false
     order: 91
