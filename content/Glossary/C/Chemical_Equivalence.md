@@ -2,14 +2,16 @@
 
 title: Chemical Equivalence
 type: glossary
-category:
-
-- NMR
-- Molecular Symmetry definition: "Two or more nuclei are chemically equivalent when they possess identical chemical shifts under the same experimental conditions." synonyms: [] related:
+category: NMR
+definition: Chemically equivalent nuclei have identical chemical shifts under the same experimental conditions.
+synonyms: []
+related:
 - Magnetic Equivalence
 - Homotopicity
 - Enantiotopicity
-- Diastereotopicity references: [] aliases:
+- Diastereotopicity
+  references: []
+  aliases:
 - Chemically Equivalent Nuclei
 
 ---
