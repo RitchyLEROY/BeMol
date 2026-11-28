@@ -4,13 +4,16 @@ title: Molecular NMR & Cheminformatics
 
 # Welcome!
 
-Welcome to my knowledge base.
+Welcome to my knowledge base for Molecules and Nuclear Magnetic Resonance (NMR).
 
-This website explores:
+This website will explore:
 
-- Nuclear Magnetic Resonance (NMR)
-- Chemical Equivalence
+- Molecular Structures
 - Molecular Symmetry
+- Chirality
+- Nuclear Magnetic Resonance
+- Chemical Equivalence
+- Magnetic Equivalence
 - Cheminformatics
 
 More content coming soon!
