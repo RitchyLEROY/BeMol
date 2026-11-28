@@ -24,7 +24,7 @@ Two or more chemically equivalent nuclei are magnetically equivalent when they h
 
 Extended Definition
 
-Magnetic equivalence is a stricter condition than chemical equivalence.[@exam0000]
+Magnetic equivalence is a stricter condition than chemical equivalence.[@exam0000][@exam0001]
 
 For two nuclei A and A' to be magnetically equivalent, they must satisfy two conditions:
 
@@ -33,15 +33,15 @@ For two nuclei A and A' to be magnetically equivalent, they must satisfy two con
 
 Mathematically:
 
-[
+$
 \delta_A = \delta_{A'}
-]
+$
 
 and
 
-[
+$
 J_{AX} = J_{A'X}
-]
+$
 
 for every relevant nucleus X other than A and A'.
 
