@@ -3,6 +3,6 @@
 title: M
 ---
 
-Terms beginning with C
+Terms beginning with M
 
-- [[Chemical_Equivalence]]
+- [[Magnetic_Equivalence]]
