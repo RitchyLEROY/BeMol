@@ -12,7 +12,7 @@ related:
 - Spin Systems
 - Scalar Coupling
 references: []
-  aliases:
+aliases:
 - Magnetically Equivalent Nuclei
 
 ---
