@@ -1,5 +1,5 @@
 ---
-title: Molecular NMR & Cheminformatics
+title: Beyond Molecules
 ---
 
 # Welcome!
