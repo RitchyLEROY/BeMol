@@ -17,3 +17,5 @@ This website will explore:
 - Cheminformatics
 
 More content coming soon!
+
+<iframe src="/static/mol.html?f=caffeine.sdf&props=NAME,SMILES" width="100%" height="480" style="border:0"></iframe>
