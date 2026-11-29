@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;font:14px sans-serif}
+  #v{width:100%;height:320px;position:relative}
+  table{border-collapse:collapse;margin:6px 0}
+  td{border:1px solid #ccc;padding:2px 8px}
+</style>
+<div id="v"></div>
+<table id="t"></table>
+<script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const file  = q.get('f');
+const want  = q.get('props') ? q.get('props').split(',') : null; // null = tout
+const style = q.get('style') || 'stick';                          // stick | sphere | line
+
+// Lit les champs "> <NOM>" suivis de leurs valeurs jusqu'à une ligne vide
+function parseProps(sdf) {
+  const props = {}, lines = sdf.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^>.*<(.+?)>/);
+    if (!m) continue;
+    const vals = [];
+    for (i++; i < lines.length && lines[i].trim() !== ''; i++) vals.push(lines[i]);
+    props[m[1]] = vals.join('\n');
+  }
+  return props;
+}
+
+fetch('molecules/' + file).then(r => r.text()).then(sdf => {
+  const v = $3Dmol.createViewer('v', {backgroundColor: 'white'});
+  v.addModel(sdf, 'sdf');
+  const styles = {
+    stick:  {stick: {radius: 0.15}, sphere: {scale: 0.25}},
+    sphere: {sphere: {scale: 0.3}},
+    line:   {line: {}}
+  };
+  v.setStyle({}, styles[style]);
+  v.zoomTo(); v.render();
+
+  const props = parseProps(sdf);
+  const t = document.getElementById('t');
+  (want || Object.keys(props)).forEach(k => {
+    if (k in props) t.insertAdjacentHTML('beforeend',
+      `<tr><td><b>${k}</b></td><td>${props[k].replace(/\n/g,'<br>')}</td></tr>`);
+  });
+});
+</script>
