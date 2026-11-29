@@ -2,48 +2,160 @@
 <meta charset="utf-8">
 <style>
   html,body{margin:0;font:14px sans-serif}
+  #bar{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+  .grp{display:flex;gap:2px;margin-right:8px}
+  button{padding:3px 8px;border:1px solid #bbb;background:#fff;border-radius:4px;cursor:pointer}
+  button.on{background:#333;color:#fff;border-color:#333}
   #v{width:100%;height:320px;position:relative}
+  #info{min-height:2.6em;margin:6px 0;padding:6px 10px;background:#f4f4f4;border-radius:4px}
   table{border-collapse:collapse;margin:6px 0}
   td{border:1px solid #ccc;padding:2px 8px}
 </style>
+<div id="bar">
+  <div class="grp" data-k="style">
+    <button data-v="stick">Bâtons</button>
+    <button data-v="ball">Boules-bâtons</button>
+    <button data-v="sphere">Sphères</button>
+    <button data-v="line">Lignes</button>
+  </div>
+  <div class="grp" data-k="label">
+    <button data-v="none">Sans étiquette</button>
+    <button data-v="elem">C</button>
+    <button data-v="num">1</button>
+    <button data-v="both">C1</button>
+  </div>
+  <div class="grp" data-k="H">
+    <button data-v="1">H affichés</button>
+    <button data-v="0">H masqués</button>
+  </div>
+</div>
 <div id="v"></div>
+<div id="info">Cliquer sur un atome pour afficher ses déplacements chimiques.</div>
 <table id="t"></table>
 <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
-const file  = q.get('f');
-const want  = q.get('props') ? q.get('props').split(',') : null; // null = tout
-const style = q.get('style') || 'stick';                          // stick | sphere | line
+const file = q.get('f');
+const want = q.get('props') ? q.get('props').split(',') : null;
+const state = {
+  style: q.get('style') || 'stick',
+  label: q.get('label') || 'none',
+  H:     q.get('h') === '0' ? '0' : '1'
+};
+const isShift = k => /^SHIFTS?_/i.test(k);
+let selected = null;   // index (0-based) de l'atome cliqué
+let shifts = {};       // { '13C': { 3: [27.9], ... }, '1H': {...} }
 
-// Lit les champs "> <NOM>" suivis de leurs valeurs jusqu'à une ligne vide
+const styles = {
+  stick:  {stick: {radius: 0.2}},
+  ball:   {stick: {radius: 0.12}, sphere: {scale: 0.25}},
+  sphere: {sphere: {scale: 0.35}},
+  line:   {line: {}}
+};
+
 function parseProps(sdf) {
   const props = {}, lines = sdf.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^>.*<(.+?)>/);
     if (!m) continue;
     const vals = [];
-    for (i++; i < lines.length && lines[i].trim() !== ''; i++) vals.push(lines[i]);
+    for (i++; i < lines.length && lines[i].trim() !== '' && !lines[i].startsWith('$$$$'); i++) vals.push(lines[i]);
     props[m[1]] = vals.join('\n');
   }
   return props;
 }
 
+function parseShifts(props) {
+  const out = {};
+  Object.keys(props).filter(isShift).forEach(k => {
+    const nuc = k.replace(/^SHIFTS?_/i, '');
+    out[nuc] = {};
+    props[k].split('\n').forEach(l => {
+      const m = l.match(/^\s*(\d+)\s*[:=\s,;]\s*(-?\d+(?:\.\d+)?)/);
+      if (m) (out[nuc][m[1]] = out[nuc][m[1]] || []).push(m[2]);
+    });
+  });
+  return out;
+}
+
+function shiftsOf(num) {   // num = numéro 1-based
+  return Object.keys(shifts)
+    .filter(n => shifts[n][num])
+    .map(n => ({nuc: n, vals: shifts[n][num]}));
+}
+
+let v;
+function render() {
+  v.removeAllLabels();
+  v.setStyle({}, styles[state.style]);
+  if (state.H === '0') v.setStyle({elem: 'H'}, {});
+  if (selected !== null) {
+    v.addStyle({index: selected}, {sphere: {color: 'orange', scale: 0.4}});
+  }
+  if (state.label !== 'none') {
+    v.getModel().selectedAtoms({}).forEach(a => {
+      if (state.H === '0' && a.elem === 'H') return;
+      const n = a.index + 1;
+      const txt = state.label === 'num' ? n
+                : state.label === 'elem' ? a.elem
+                : a.elem + n;
+      v.addLabel(txt, {position: a, fontSize: 12, fontColor: 'black',
+        showBackground: true, backgroundColor: 'white', backgroundOpacity: 0.6});
+    });
+  }
+  if (selected !== null) {
+    const a = v.getModel().selectedAtoms({index: selected})[0];
+    const s = shiftsOf(selected + 1);
+    if (a && s.length) {
+      const txt = s.map(x => x.vals.join(' / ')).join(' | ') + ' ppm';
+      v.addLabel(txt, {position: a, fontSize: 14, fontColor: 'white',
+        backgroundColor: '#c60', backgroundOpacity: 0.9,
+        showBackground: true, alignment: 'bottomCenter', yOffset: -12});
+    }
+  }
+  v.render();
+  document.querySelectorAll('.grp').forEach(g =>
+    g.querySelectorAll('button').forEach(b =>
+      b.classList.toggle('on', b.dataset.v === state[g.dataset.k])));
+}
+
+function showInfo(a) {
+  const num = a.index + 1, s = shiftsOf(num);
+  const head = `<b>${a.elem}${num}</b>`;
+  document.getElementById('info').innerHTML = s.length
+    ? head + ' — ' + s.map(x => `δ(<sup>${x.nuc.replace(/\D+$/, '')}</sup>${x.nuc.replace(/^\d+/, '')}) = <b>${x.vals.join(' ; ')}</b> ppm`).join(' &nbsp;|&nbsp; ')
+    : head + ' — aucun déplacement chimique renseigné';
+}
+
+document.querySelectorAll('.grp button').forEach(b =>
+  b.addEventListener('click', () => {
+    state[b.parentElement.dataset.k] = b.dataset.v;
+    render();
+  }));
+
 fetch('molecules/' + file).then(r => r.text()).then(sdf => {
-  const v = $3Dmol.createViewer('v', {backgroundColor: 'white'});
+  v = $3Dmol.createViewer('v', {backgroundColor: 'white'});
   v.addModel(sdf, 'sdf');
-  const styles = {
-    stick:  {stick: {radius: 0.15}, sphere: {scale: 0.25}},
-    sphere: {sphere: {scale: 0.3}},
-    line:   {line: {}}
-  };
-  v.setStyle({}, styles[style]);
-  v.zoomTo(); v.render();
+  v.zoomTo();
 
   const props = parseProps(sdf);
+  shifts = parseShifts(props);
+
+  v.setClickable({}, true, atom => {
+    selected = atom.index;
+    showInfo(atom);
+    render();
+  });
+  v.setHoverable({}, true,
+    (a, vw) => { if (a.index !== selected) vw.setStyle({index: a.index}, {sphere: {color: 'gold', scale: 0.3}}); vw.render(); },
+    () => render());
+
+  render();
+
   const t = document.getElementById('t');
-  (want || Object.keys(props)).forEach(k => {
+  (want || Object.keys(props).filter(k => !isShift(k))).forEach(k => {
     if (k in props) t.insertAdjacentHTML('beforeend',
-      `<tr><td><b>${k}</b></td><td>${props[k].replace(/\n/g,'<br>')}</td></tr>`);
+      `<tr><td><b>${k}</b></td><td>${props[k].replace(/\n/g, '<br>')}</td></tr>`);
   });
 });
 </script>
