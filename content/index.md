@@ -18,4 +18,4 @@ This website will explore:
 
 More content coming soon!
 
-<iframe src="/static/mol.html?f=caffeine.sdf&props=NAME,SMILES" width="100%" height="480" style="border:0"></iframe>
+<iframe src="BeMol/static/mol.html?f=caffeine.sdf&props=NAME,SMILES" width="100%" height="480" style="border:0"></iframe>
