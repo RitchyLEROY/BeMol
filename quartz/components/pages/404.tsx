@@ -7,8 +7,13 @@ const NotFound: QuartzComponent = ({ cfg, ctx }: QuartzComponentProps) => {
 
   return (
     <article class="popover-hint">
-      <h1>404</h1>
-      <p>{i18n(cfg.locale).pages.error.notFound}</p>
+      <h1>Page en construction</h1>
+      <p>Cette page n'existe pas encore, elle arrive bientôt.</p>
+      <div
+        id="mol"
+        data-file="caffeine.sdf"
+        style="width:300px;height:300px;position:relative;margin:1rem auto;"
+      ></div>
       <a href={baseDir}>{i18n(cfg.locale).pages.error.home}</a>
       <script
         dangerouslySetInnerHTML={{
@@ -50,5 +55,48 @@ const NotFound: QuartzComponent = ({ cfg, ctx }: QuartzComponentProps) => {
     </article>
   )
 }
+
+// Molécule 3D qui tourne (3Dmol.js). Ce script est inclus sur toutes les pages
+// par Quartz : on ne fait donc rien si l'élément #mol n'existe pas.
+NotFound.afterDOMLoaded = `
+function initMolecule() {
+  var el = document.getElementById("mol")
+  if (!el || el.dataset.ready) return
+  el.dataset.ready = "1"
+
+  function draw() {
+    var base = (document.body.dataset.basepath || "/").replace(/\\/+$/, "") + "/"
+    var file = el.dataset.file
+    fetch(base + "static/molecules/" + file)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status)
+        return r.text()
+      })
+      .then(function (text) {
+        var v = $3Dmol.createViewer(el, { backgroundAlpha: 0 })
+        v.addModel(text, "sdf")
+        v.setStyle({}, { stick: {}, sphere: { scale: 0.25 } })
+        v.zoomTo()
+        v.render()
+        v.spin("y", 0.5)
+      })
+      .catch(function (e) {
+        console.error("Molécule non chargée :", e)
+      })
+  }
+
+  if (window.$3Dmol) {
+    draw()
+  } else {
+    var s = document.createElement("script")
+    s.src = "https://3Dmol.org/build/3Dmol-min.js"
+    s.onload = draw
+    document.head.appendChild(s)
+  }
+}
+
+initMolecule()
+document.addEventListener("nav", initMolecule)
+`
 
 export default (() => NotFound) satisfies QuartzComponentConstructor
