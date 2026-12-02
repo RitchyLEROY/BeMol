@@ -1,4 +1,4 @@
-2. Molecular Representation
+#2. Molecular Representation
 
 ### 2.1. Atom Numbering
 
