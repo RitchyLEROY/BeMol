@@ -2,20 +2,21 @@
 title: Beyond Molecules
 ---
 
-# Welcome!
+# Welcome
+Welcome to Beyond Molecule, my knowledge base dedicated to molecular structures, Nuclear Magnetic Resonance (NMR), and cheminformatics.
 
-Welcome to my knowledge base for Molecules and Nuclear Magnetic Resonance (NMR).
+Exploring molecules beyond their structures, this website brings together concepts, methods, and representations from different scientific perspectives.
 
-This website will explore:
+Its main topics include:
 
 - Molecular Structures
-- Molecular Symmetry
-- Chirality
+  - Molecular Symmetry
+  - Chirality
 - Nuclear Magnetic Resonance
-- Chemical Equivalence
-- Magnetic Equivalence
+  - Chemical Equivalence
+  - Magnetic Equivalence
 - Cheminformatics
 
-More content coming soon!
+More content coming soon.
 
 <iframe src="https://ritchyleroy.github.io/BeMol/static/mol.html?f=caffeine.sdf&props=NAME,SMILES" width="100%" height="520" style="border:0"></iframe>
