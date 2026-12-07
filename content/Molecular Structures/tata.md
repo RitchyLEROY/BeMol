@@ -1,7 +1,7 @@
 ---
 title: Euler
-annee_debut: 1737
-annee_fin: 1750
+from: 1737
+to: 1750
 description: Produit eulérien et fonction zêta.
 ---
 
