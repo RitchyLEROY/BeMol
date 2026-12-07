@@ -1,6 +1,6 @@
 ---
 title: Premiers jumeaux
-annee_debut: 1849
+annee_debut: 1600
 annee_fin: aujourd'hui
 description: Recherches sur les paires de premiers jumeaux.
 ---
