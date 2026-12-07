@@ -1,7 +1,7 @@
 ---
 title: Premiers jumeaux
-annee_debut: 1600
-annee_fin: aujourd'hui
+from: 1600
+to: today
 description: Recherches sur les paires de premiers jumeaux.
 ---
 
