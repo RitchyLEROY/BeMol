@@ -47,6 +47,11 @@ configuration:
     enableSiteMap: true
     enableRSS: true
 plugins:
+  - source: "github:RitchyLEROY/folder-timeline"
+  enabled: true
+  layout:
+    position: beforeBody
+    priority: 50
   - source: "@quartz-community/created-modified-date"
     enabled: false
     options:
