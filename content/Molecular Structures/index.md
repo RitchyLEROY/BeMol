@@ -1,5 +1,4 @@
 ---
-title: Test de la frise
+title: Molecular Structures
 ---
 
-Page de test de la frise chronologique.
