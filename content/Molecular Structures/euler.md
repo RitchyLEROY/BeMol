@@ -1,6 +1,6 @@
 ---
 title: Euclide
-annee: -300
+century: -300
 description: Démonstration de l'infinitude des nombres premiers.
 ---
 
