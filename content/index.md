@@ -9,8 +9,7 @@ Exploring molecules beyond their structures, this website brings together concep
 
 Its main topics include:
 
-- Molecular Structures [Explore Molecular Structures](./Molecular Structures/index.md)
-[[Molecular Structures/index|Molecular Structures]]
+- [[Molecular Structures/index|Molecular Structures]]
   - Molecular Symmetry
   - Chirality
 - Nuclear Magnetic Resonance
