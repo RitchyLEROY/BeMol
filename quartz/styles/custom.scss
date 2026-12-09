@@ -17,3 +17,14 @@
   color: var(--dark);
   margin-bottom: 1rem;
 }
+
+a.internal.broken {
+  color: #999;
+  text-decoration: line-through;
+  text-decoration-color: #c0392b;
+  text-decoration-thickness: 2px;
+}
+
+a.internal.broken:hover {
+  color: #c0392b;
+}
