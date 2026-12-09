@@ -7,8 +7,8 @@ const NotFound: QuartzComponent = ({ cfg, ctx }: QuartzComponentProps) => {
 
   return (
     <article class="popover-hint">
-      <h1>Page en construction</h1>
-      <p>Cette page n'existe pas encore, elle arrive bientôt.</p>
+      <h1>Page under construction</h1>
+      <p>This page doesn't exist yet, but it's coming soon.</p>
       <div
         id="mol"
         data-file="caffeine.sdf"
@@ -56,8 +56,8 @@ const NotFound: QuartzComponent = ({ cfg, ctx }: QuartzComponentProps) => {
   )
 }
 
-// Molécule 3D qui tourne (3Dmol.js). Ce script est inclus sur toutes les pages
-// par Quartz : on ne fait donc rien si l'élément #mol n'existe pas.
+// Rotating 3D molecule (3Dmol.js). Quartz includes this script on every page,
+// so we do nothing if the #mol element doesn't exist.
 NotFound.afterDOMLoaded = `
 function initMolecule() {
   var el = document.getElementById("mol")
@@ -81,7 +81,7 @@ function initMolecule() {
         v.spin("y", 0.5)
       })
       .catch(function (e) {
-        console.error("Molécule non chargée :", e)
+        console.error("Molecule failed to load:", e)
       })
   }
 
