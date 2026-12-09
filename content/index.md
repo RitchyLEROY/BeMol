@@ -11,6 +11,7 @@ Its main topics include:
 
 - [[Molecular Structures/index|Molecular Structures]]
   - Molecular Symmetry
+  - [[Symmetry]]
   - Chirality
 - Nuclear Magnetic Resonance
   - Chemical Equivalence
