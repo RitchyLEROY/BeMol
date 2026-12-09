@@ -10,13 +10,12 @@ Exploring molecules beyond their structures, this website brings together concep
 Its main topics include:
 
 - [[Molecular Structures/index|Molecular Structures]]
-  - Molecular Symmetry
   - [[Symmetry]]
-  - Chirality
-- Nuclear Magnetic Resonance
-  - Chemical Equivalence
-  - Magnetic Equivalence
-- Cheminformatics
+  - [[Chirality]]
+- [[Nuclear Magnetic Resonance/index|Nuclear Magnetic Resonance (NMR)]]
+  - [[Chemical Equivalence]]
+  - [[Magnetic Equivalence]]
+- [[Cheminformatics/index|Cheminformatics]]
 
 More content coming soon.
 
