@@ -19,11 +19,15 @@
   .grp{display:flex;gap:2px;margin-right:8px}
   button{padding:3px 8px;border:1px solid var(--btn-bd);background:var(--btn-bg);color:var(--fg);border-radius:4px;cursor:pointer}
   button.on{background:var(--btn-on-bg);color:var(--btn-on-fg);border-color:var(--btn-on-bg)}
+  button:disabled{opacity:.4;cursor:default}
   #main{display:flex;flex-wrap:wrap;gap:8px}
   #v{flex:1 1 300px;height:320px;position:relative}
   #right{flex:1 1 300px;min-width:0}
-  #nucs{display:flex;gap:2px;margin-bottom:4px}
-  #sp{width:100%;height:auto;display:block;background:var(--sp-bg);color:var(--fg);border-radius:4px}
+  #sptools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px}
+  #nucs,#zoom{display:flex;gap:2px}
+  #sp{width:100%;height:auto;display:block;background:var(--sp-bg);color:var(--fg);border-radius:4px;touch-action:pan-y;user-select:none}
+  #sp.zoomed{cursor:grab}
+  #sp.panning{cursor:grabbing}
   #sp .ax{stroke:currentColor}
   #sp .pk{cursor:pointer}
   #sp .bar{stroke:var(--peak);stroke-width:3}
@@ -62,7 +66,14 @@
 <div id="main">
   <div id="v"></div>
   <div id="right">
-    <div id="nucs"></div>
+    <div id="sptools">
+      <div id="nucs"></div>
+      <div id="zoom">
+        <button id="zin" title="Zoom in (mouse wheel)">+</button>
+        <button id="zout" title="Zoom out (mouse wheel)">&minus;</button>
+        <button id="zreset" title="Reset zoom (double-click on the spectrum)">Reset zoom</button>
+      </div>
+    </div>
     <svg id="sp" viewBox="0 0 400 240"></svg>
   </div>
 </div>
@@ -79,13 +90,20 @@ const state = {
   label: q.get('label') || 'none',
   H:     q.get('h') === '0' ? '0' : '1'
 };
+const $ = id => document.getElementById(id);
 const isShift = k => /^SHIFTS?_/i.test(k);
 const nucHTML = n => `<sup>${n.replace(/\D+$/, '')}</sup>${n.replace(/^\d+/, '')}`;
 let selected = [];     // 0-based indices of selected atoms
 let shifts = {};       // { '13C': { 3: ['27.9'], ... } }
 let nuc = null;        // nucleus shown in the spectrum
 let peaks = [];
+let view = null;       // zoomed range {lo, hi} of the spectrum, null = full range
 let v;
+
+// Spectrum geometry (SVG viewBox units)
+const SV = {W0: 400, H0: 240, ml: 14, mr: 14, mt: 28, mb: 34};
+SV.W = SV.W0 - SV.ml - SV.mr;
+SV.H = SV.H0 - SV.mt - SV.mb;
 
 const styles = {
   stick:  {stick: {radius: 0.2}},
@@ -165,39 +183,97 @@ function peaksOf(n) {
   return Object.values(m).sort((a, b) => b.val - a.val);
 }
 
-// ---------- Spectrum ----------
-function drawSpectrum() {
-  const svg = document.getElementById('sp');
-  peaks = peaksOf(nuc);
-  if (!peaks.length) {
-    svg.innerHTML = '<text class="empty" x="200" y="120" text-anchor="middle">No chemical shifts</text>';
-    return;
-  }
-  const W0 = 400, ml = 14, mr = 14, mt = 28, mb = 34, H0 = 240;
-  const W = W0 - ml - mr, H = H0 - mt - mb;
-  const vals = peaks.map(p => p.val);
+// ---------- Zoom ----------
+const MAX_ZOOM = 200;
+
+// Full (unzoomed) range of the current nucleus, with a 10 % margin
+function fullRange() {
+  const vals = peaksOf(nuc).map(p => p.val);
   const mn = Math.min(...vals), mx = Math.max(...vals);
   const pad = (mx - mn) * 0.1 || 1;
-  const lo = mn - pad, hi = mx + pad;
-  const x = val => ml + (hi - val) / (hi - lo) * W;
-  const maxC = Math.max(...peaks.map(p => p.atoms.length));
-  const span = hi - lo;
-  const step = [0.1,0.2,0.5,1,2,5,10,20,50,100].find(s => span / s <= 7) || 100;
+  return {lo: mn - pad, hi: mx + pad};
+}
+
+// Set the zoomed range, keeping it inside the full range
+function clampView(lo, hi) {
+  const f = fullRange(), fs = f.hi - f.lo;
+  const span = Math.min(Math.max(hi - lo, fs / MAX_ZOOM), fs);
+  const c = (hi + lo) / 2;
+  lo = c - span / 2; hi = c + span / 2;
+  if (lo < f.lo) { hi += f.lo - lo; lo = f.lo; }
+  if (hi > f.hi) { lo -= hi - f.hi; hi = f.hi; }
+  view = span >= fs * 0.9999 ? null : {lo, hi};
+}
+
+// Zoom by factor f (< 1 = zoom in) keeping the value under svgX fixed
+function zoomAt(f, svgX) {
+  if (!peaksOf(nuc).length) return;
+  const r = view || fullRange(), span = r.hi - r.lo;
+  const frac = Math.min(Math.max((svgX - SV.ml) / SV.W, 0), 1);
+  const val = r.hi - frac * span;
+  const ns = span * f, hi = val + frac * ns;
+  clampView(hi - ns, hi);
+  drawSpectrum();
+}
+
+function resetZoom() { view = null; drawSpectrum(); }
+
+// If the selected peak is outside the zoomed range, recentre on it
+function revealSelected() {
+  if (!view || !selected.length) return;
+  const p = peaksOf(nuc).find(p => p.atoms.some(a => selected.includes(a)));
+  if (!p || (p.val >= view.lo && p.val <= view.hi)) return;
+  const half = (view.hi - view.lo) / 2;
+  clampView(p.val - half, p.val + half);
+}
+
+const toSvgX = clientX => {
+  const r = $('sp').getBoundingClientRect();
+  return (clientX - r.left) * SV.W0 / r.width;
+};
+
+// ---------- Spectrum ----------
+function drawSpectrum() {
+  const svg = $('sp');
+  peaks = peaksOf(nuc);
+  if (!peaks.length) {
+    view = null;
+    svg.classList.remove('zoomed');
+    svg.innerHTML = '<text class="empty" x="200" y="120" text-anchor="middle">No chemical shifts</text>';
+    $('zin').disabled = $('zout').disabled = $('zreset').disabled = true;
+    return;
+  }
+  const {W0, H0, ml, mr, mb, W, H} = SV;
+  const full = fullRange();
+  const {lo, hi} = view || full;
+  const span = hi - lo, zoom = (full.hi - full.lo) / span;
+  const x = val => ml + (hi - val) / span * W;
+  const maxC = Math.max(...peaks.map(p => p.atoms.length));   // heights stay stable while zooming
+  const step = [0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,20,50,100].find(s => span / s <= 7) || 100;
+
+  svg.classList.toggle('zoomed', !!view);
+  $('zin').disabled = zoom >= MAX_ZOOM * 0.999;
+  $('zout').disabled = $('zreset').disabled = !view;
+
   let s = `<line class="ax" x1="${ml}" x2="${W0-mr}" y1="${H0-mb}" y2="${H0-mb}"/>`;
-  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) {
-    const tv = +t.toFixed(3);
+  for (let k = Math.ceil(lo / step); k * step <= hi; k++) {
+    const tv = +(k * step).toFixed(3);
     s += `<line class="ax" x1="${x(tv)}" x2="${x(tv)}" y1="${H0-mb}" y2="${H0-mb+4}"/>` +
          `<text x="${x(tv)}" y="${H0-mb+15}" font-size="10" text-anchor="middle" fill="currentColor">${tv}</text>`;
   }
-  s += `<text x="${W0/2}" y="${H0-4}" font-size="11" text-anchor="middle" fill="currentColor">δ ${nuc} (ppm)</text>`;
+  s += `<text x="${W0/2}" y="${H0-4}" font-size="11" text-anchor="middle" fill="currentColor">δ ${nuc} (ppm)` +
+       `${view ? ` · ×${zoom.toFixed(1)}` : ''}</text>`;
+
+  const visible = peaks.filter(p => p.val >= lo && p.val <= hi).length;
   peaks.forEach((p, i) => {
+    if (p.val < lo || p.val > hi) return;
     const px = x(p.val), h = 20 + (H - 20) * p.atoms.length / maxC, y = H0 - mb - h;
     const sel = p.atoms.some(a => selected.includes(a));
     const names = p.atoms.map(a => atomName(a)).join(', ');
     s += `<g class="pk" data-p="${i}"><title>${p.val} ppm — ${names}</title>` +
          `<line class="bar${sel ? ' sel' : ''}" x1="${px}" x2="${px}" y1="${y}" y2="${H0-mb}"/>` +
          `<line class="hit" x1="${px}" x2="${px}" y1="${y-6}" y2="${H0-mb}"/>`;
-    if (sel || peaks.length <= 12)
+    if (sel || visible <= 12)
       s += `<text class="val${sel ? ' sel' : ''}" x="${px}" y="${y-5}">${p.val}</text>`;
     s += `</g>`;
   });
@@ -211,12 +287,13 @@ function atomName(i) {
 
 function setNuc(n) {
   nuc = n;
+  view = null;   // each nucleus starts unzoomed
   document.querySelectorAll('#nucs button').forEach(b => b.classList.toggle('on', b.dataset.n === n));
   drawSpectrum();
 }
 
 function showInfo() {
-  const el = document.getElementById('info');
+  const el = $('info');
   if (!selected.length) { el.textContent = 'Click an atom or a peak.'; return; }
   if (selected.length === 1) {
     const num = selected[0] + 1, s = shiftsOf(num);
@@ -269,14 +346,73 @@ function render() {
 document.querySelectorAll('.grp button').forEach(b =>
   b.addEventListener('click', () => { state[b.parentElement.dataset.k] = b.dataset.v; render(); }));
 
+// ---------- Spectrum interactions ----------
+const sp = $('sp');
+let drag = null, suppressClick = false;
+
+// Centre for the +/- buttons: the selected peak if it is visible, else the middle of the view
+function zoomCenterX() {
+  const r = view || fullRange(), span = r.hi - r.lo;
+  const p = peaks.find(p => p.atoms.some(a => selected.includes(a)) && p.val >= r.lo && p.val <= r.hi);
+  const val = p ? p.val : (r.lo + r.hi) / 2;
+  return SV.ml + (r.hi - val) / span * SV.W;
+}
+
+$('zin').addEventListener('click', () => zoomAt(0.5, zoomCenterX()));
+$('zout').addEventListener('click', () => zoomAt(2, zoomCenterX()));
+$('zreset').addEventListener('click', resetZoom);
+sp.addEventListener('dblclick', resetZoom);
+
+// Mouse wheel: zoom around the cursor
+sp.addEventListener('wheel', e => {
+  if (!peaksOf(nuc).length) return;
+  e.preventDefault();
+  zoomAt(e.deltaY < 0 ? 0.8 : 1.25, toSvgX(e.clientX));
+}, {passive: false});
+
+// Drag: pan (only when zoomed). Pointer capture starts after a few pixels,
+// so a plain click on a peak still reaches the peak itself.
+sp.addEventListener('pointerdown', e => {
+  suppressClick = false;
+  if (e.button !== 0 || !view) return;
+  drag = {x: e.clientX, id: e.pointerId, moved: false, r: {lo: view.lo, hi: view.hi}};
+});
+sp.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.moved) {
+    if (Math.abs(dx) < 4) return;
+    drag.moved = true;
+    sp.setPointerCapture(e.pointerId);
+    sp.classList.add('panning');
+  }
+  const r = sp.getBoundingClientRect();
+  const dv = dx * (SV.W0 / r.width) / SV.W * (drag.r.hi - drag.r.lo);
+  clampView(drag.r.lo + dv, drag.r.hi + dv);
+  drawSpectrum();
+});
+const endDrag = () => {
+  if (!drag) return;
+  if (drag.moved) {
+    suppressClick = true;
+    try { sp.releasePointerCapture(drag.id); } catch (e) { /* already released */ }
+  }
+  drag = null;
+  sp.classList.remove('panning');
+};
+sp.addEventListener('pointerup', endDrag);
+sp.addEventListener('pointercancel', endDrag);
+
 // Click on a peak -> select all matching atoms
-document.getElementById('sp').addEventListener('click', e => {
+sp.addEventListener('click', e => {
+  if (suppressClick) { suppressClick = false; return; }
   const g = e.target.closest('[data-p]');
   if (!g) return;
   selected = peaks[+g.dataset.p].atoms.slice();
   render();
 });
 
+// ---------- Load molecule ----------
 fetch('molecules/' + file).then(r => r.text()).then(sdf => {
   v = $3Dmol.createViewer('v', {backgroundColor: isDark() ? '#1e1e1e' : '#ffffff'});
   v.addModel(sdf, 'sdf');
@@ -286,7 +422,7 @@ fetch('molecules/' + file).then(r => r.text()).then(sdf => {
   shifts = parseShifts(props);
 
   const nucs = Object.keys(shifts);
-  const nb = document.getElementById('nucs');
+  const nb = $('nucs');
   nucs.forEach(n => {
     const b = document.createElement('button');
     b.dataset.n = n; b.innerHTML = nucHTML(n);
@@ -299,7 +435,8 @@ fetch('molecules/' + file).then(r => r.text()).then(sdf => {
   v.setClickable({}, true, atom => {
     selected = [atom.index];
     const n = nucs.find(n => n.replace(/^\d+/, '') === atom.elem && shifts[n][atom.index + 1]);
-    if (n) nuc = n;
+    if (n && n !== nuc) { nuc = n; view = null; }
+    revealSelected();
     render();
     document.querySelectorAll('#nucs button').forEach(b => b.classList.toggle('on', b.dataset.n === nuc));
   });
@@ -310,7 +447,7 @@ fetch('molecules/' + file).then(r => r.text()).then(sdf => {
   render();
   document.querySelectorAll('#nucs button').forEach(b => b.classList.toggle('on', b.dataset.n === nuc));
 
-  const t = document.getElementById('t');
+  const t = $('t');
   (want || Object.keys(props).filter(k => !isShift(k))).forEach(k => {
     if (k in props) t.insertAdjacentHTML('beforeend',
       `<tr><td><b>${k}</b></td><td>${props[k].replace(/\n/g, '<br>')}</td></tr>`);
