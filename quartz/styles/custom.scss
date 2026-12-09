@@ -19,12 +19,25 @@
 }
 
 a.internal.broken {
-  color: #999;
+  color: var(--darkgray);
+  background-color: rgba(192, 57, 43, 0.12);
 //  text-decoration: line-through;
   text-decoration-color: #c0392b;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: 2px;
 }
 
 a.internal.broken:hover {
-  color: #c0392b;
+  color: var(--dark);
+  background-color: rgba(192, 57, 43, 0.25);
+}
+
+:root[saved-theme="dark"] a.internal.broken {
+  color: #f0f0f0;
+  background-color: rgba(231, 76, 60, 0.2);
+  text-decoration-color: #ff6b5b;
+}
+
+:root[saved-theme="dark"] a.internal.broken:hover {
+  color: #ffffff;
+  background-color: rgba(231, 76, 60, 0.35);
 }
