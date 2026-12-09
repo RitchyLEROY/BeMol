@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root{
     --bg:#fff; --fg:#222; --btn-bg:#fff; --btn-bd:#bbb;
@@ -81,6 +82,7 @@
 <table id="t"></table>
 <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
 <script>
+(function () {
 const q = new URLSearchParams(location.search);
 const file = q.get('f');
 const want = q.get('props') ? q.get('props').split(',') : null;
@@ -90,7 +92,7 @@ const state = {
   label: q.get('label') || 'none',
   H:     q.get('h') === '0' ? '0' : '1'
 };
-const $ = id => document.getElementById(id);
+const byId = id => document.getElementById(id);
 const isShift = k => /^SHIFTS?_/i.test(k);
 const nucHTML = n => `<sup>${n.replace(/\D+$/, '')}</sup>${n.replace(/^\d+/, '')}`;
 let selected = [];     // 0-based indices of selected atoms
@@ -228,19 +230,19 @@ function revealSelected() {
 }
 
 const toSvgX = clientX => {
-  const r = $('sp').getBoundingClientRect();
+  const r = byId('sp').getBoundingClientRect();
   return (clientX - r.left) * SV.W0 / r.width;
 };
 
 // ---------- Spectrum ----------
 function drawSpectrum() {
-  const svg = $('sp');
+  const svg = byId('sp');
   peaks = peaksOf(nuc);
   if (!peaks.length) {
     view = null;
     svg.classList.remove('zoomed');
     svg.innerHTML = '<text class="empty" x="200" y="120" text-anchor="middle">No chemical shifts</text>';
-    $('zin').disabled = $('zout').disabled = $('zreset').disabled = true;
+    byId('zin').disabled = byId('zout').disabled = byId('zreset').disabled = true;
     return;
   }
   const {W0, H0, ml, mr, mb, W, H} = SV;
@@ -252,8 +254,8 @@ function drawSpectrum() {
   const step = [0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,20,50,100].find(s => span / s <= 7) || 100;
 
   svg.classList.toggle('zoomed', !!view);
-  $('zin').disabled = zoom >= MAX_ZOOM * 0.999;
-  $('zout').disabled = $('zreset').disabled = !view;
+  byId('zin').disabled = zoom >= MAX_ZOOM * 0.999;
+  byId('zout').disabled = byId('zreset').disabled = !view;
 
   let s = `<line class="ax" x1="${ml}" x2="${W0-mr}" y1="${H0-mb}" y2="${H0-mb}"/>`;
   for (let k = Math.ceil(lo / step); k * step <= hi; k++) {
@@ -293,7 +295,7 @@ function setNuc(n) {
 }
 
 function showInfo() {
-  const el = $('info');
+  const el = byId('info');
   if (!selected.length) { el.textContent = 'Click an atom or a peak.'; return; }
   if (selected.length === 1) {
     const num = selected[0] + 1, s = shiftsOf(num);
@@ -347,7 +349,7 @@ document.querySelectorAll('.grp button').forEach(b =>
   b.addEventListener('click', () => { state[b.parentElement.dataset.k] = b.dataset.v; render(); }));
 
 // ---------- Spectrum interactions ----------
-const sp = $('sp');
+const sp = byId('sp');
 let drag = null, suppressClick = false;
 
 // Centre for the +/- buttons: the selected peak if it is visible, else the middle of the view
@@ -358,9 +360,9 @@ function zoomCenterX() {
   return SV.ml + (r.hi - val) / span * SV.W;
 }
 
-$('zin').addEventListener('click', () => zoomAt(0.5, zoomCenterX()));
-$('zout').addEventListener('click', () => zoomAt(2, zoomCenterX()));
-$('zreset').addEventListener('click', resetZoom);
+byId('zin').addEventListener('click', () => zoomAt(0.5, zoomCenterX()));
+byId('zout').addEventListener('click', () => zoomAt(2, zoomCenterX()));
+byId('zreset').addEventListener('click', resetZoom);
 sp.addEventListener('dblclick', resetZoom);
 
 // Mouse wheel: zoom around the cursor
@@ -414,18 +416,34 @@ sp.addEventListener('click', e => {
 
 // ---------- Auto-fit the iframe height to the content ----------
 // Works because the page and the note share the same origin; otherwise the
-// height set in the note is kept.
+// height set in the note is kept. Disable with &fit=0.
+let fitPending = false;
 function fitFrame() {
-  try {
-    if (window.frameElement)
-      window.frameElement.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 2 + 'px';
-  } catch (e) { /* cross-origin: keep the iframe height from the note */ }
+  if (fitPending || q.get('fit') === '0') return;
+  fitPending = true;
+  requestAnimationFrame(() => {
+    fitPending = false;
+    try {
+      const f = window.frameElement;
+      if (!f) return;
+      const h = Math.ceil(document.body.getBoundingClientRect().height) + 2;
+      if (h > 100 && h < 5000 && Math.abs(h - f.getBoundingClientRect().height) > 3) f.style.height = h + 'px';
+    } catch (e) { /* cross-origin: keep the iframe height from the note */ }
+  });
 }
 new ResizeObserver(fitFrame).observe(document.body);
 
+// Show errors in the page instead of failing silently
+function fail(msg) { byId('info').textContent = 'Error: ' + msg; }
+window.addEventListener('error', e => fail(e.message));
+
 // ---------- Load molecule ----------
-fetch('molecules/' + file).then(r => r.text()).then(sdf => {
+fetch('molecules/' + file).then(r => {
+  if (!r.ok) throw new Error('cannot load molecules/' + file + ' (HTTP ' + r.status + ')');
+  return r.text();
+}).then(sdf => {
   v = $3Dmol.createViewer('v', {backgroundColor: isDark() ? '#1e1e1e' : '#ffffff'});
+  window.molViewer = v;   // handle for debugging in the console
   v.addModel(sdf, 'sdf');
   v.zoomTo();
 
@@ -433,7 +451,7 @@ fetch('molecules/' + file).then(r => r.text()).then(sdf => {
   shifts = parseShifts(props);
 
   const nucs = Object.keys(shifts);
-  const nb = $('nucs');
+  const nb = byId('nucs');
   nucs.forEach(n => {
     const b = document.createElement('button');
     b.dataset.n = n; b.innerHTML = nucHTML(n);
@@ -458,11 +476,12 @@ fetch('molecules/' + file).then(r => r.text()).then(sdf => {
   render();
   document.querySelectorAll('#nucs button').forEach(b => b.classList.toggle('on', b.dataset.n === nuc));
 
-  const t = $('t');
+  const t = byId('t');
   (want || Object.keys(props).filter(k => !isShift(k))).forEach(k => {
     if (k in props) t.insertAdjacentHTML('beforeend',
       `<tr><td><b>${k}</b></td><td>${props[k].replace(/\n/g, '<br>')}</td></tr>`);
   });
-});
+}).catch(e => fail(e.message));
+})();
 </script>
 </html>
