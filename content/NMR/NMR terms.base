@@ -5,7 +5,7 @@ filters:
   and:
     - file.hasTag("NMR")
 views:
-  - type: table
+  - type: list
     name: NMR terms
     order:
       - title
