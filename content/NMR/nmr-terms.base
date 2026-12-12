@@ -1,0 +1,11 @@
+filters:
+  and:
+    - file.hasTag("NMR")
+views:
+  - type: table
+    name: NMR terms
+    order:
+      - file.name
+    sort:
+      - property: file.name
+        direction: ASC
