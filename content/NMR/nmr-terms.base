@@ -8,7 +8,7 @@ views:
   - type: table
     name: NMR terms
     order:
-      - file.name
+      - title
     sort:
       - property: file.name
         direction: ASC
