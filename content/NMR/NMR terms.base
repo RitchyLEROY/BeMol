@@ -1,6 +1,8 @@
 properties:
   file.name:
     displayName: Term
+formulas:
+  term: link(file.path, title)
 filters:
   and:
     - file.hasTag("NMR")
@@ -8,7 +10,7 @@ views:
   - type: list
     name: NMR terms
     order:
-      - file.name
+      - formula.term
     sort:
       - property: file.name
         direction: ASC
