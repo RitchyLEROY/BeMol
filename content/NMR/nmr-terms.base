@@ -1,3 +1,6 @@
+properties:
+  file.name:
+    displayName: Term
 filters:
   and:
     - file.hasTag("NMR")
