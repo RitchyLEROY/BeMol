@@ -1,7 +1,7 @@
 ---
 title: "Peak"
 tags: [NMR]
-definition: "A local maximum of the signal along the spectrum axis. Each line of a [[Multiplicity|multiplet]] is a peak, and a [[Signal|signal]] is made of one or several peaks. [@abraham1988]"
+definition: "A local maximum of the signal along the spectrum axis. Each line of a [[Multiplicity|multiplet]] is a peak, and a [[Signal|signal]] is made of one or several peaks."
 schemas:
   - schname: nmr-1h
     schgroup: Peak
