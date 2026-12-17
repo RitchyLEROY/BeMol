@@ -1,7 +1,7 @@
 ---
 title: "Integration"
 tags: [NMR]
-definition: "The [[Area|area]] under a signal is proportional to the number of nuclei that produce it. [@keeler2010]"
+definition: "The [[Area|area]] under a signal is proportional to the number of nuclei that produce it."
 schemas:
   - schname: nmr-1h
     schgroup: Intensity
