@@ -7,16 +7,18 @@
 <style>
   :root {
     --bg: #ffffff; --fg: #1f2328; --muted: #6b7280; --line: #d0d7de; --card: #f6f8fa;
-    --c-singlet: #d85a30; --c-quartet: #378add; --c-triplet: #1d9e75; --c-ref: #6b7280; --accent: #7c3aed;
+    --c-singlet: #d85a30; --c-quartet: #378add; --c-triplet: #1d9e75; --c-ref: #6b7280; --accent: #7c3aed; --on-accent: #ffffff;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #161b22; --fg: #e6edf3; --muted: #9aa4b2; --line: #30363d; --card: #1f252d;
+    --accent: #b9a1ff; --on-accent: #161b22;
   }
   :root[data-theme="light"] { color-scheme: light; }
   /* Fallback when the theme script did not run */
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) { --bg: #161b22; --fg: #e6edf3; --muted: #9aa4b2; --line: #30363d; --card: #1f252d; }
+    :root:not([data-theme]) { --bg: #161b22; --fg: #e6edf3; --muted: #9aa4b2; --line: #30363d; --card: #1f252d;
+    --accent: #b9a1ff; --on-accent: #161b22; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
@@ -30,7 +32,7 @@
   .chip { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px;
           padding: 4px 11px; font: inherit; font-size: 13px; cursor: pointer; }
   .chip:hover { border-color: var(--accent); }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   svg { width: 100%; height: auto; display: block; margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; }
   svg text { font-family: system-ui, sans-serif; }
   svg text:not([fill]) { fill: var(--fg); }
