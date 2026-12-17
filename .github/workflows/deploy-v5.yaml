@@ -48,9 +48,13 @@ jobs:
 
       - name: Check types and style
         run: npm run check
+      
+      - name: Build interactive schemas
+        run: |
+          npm install --no-save yaml
+          node scripts/build-schemas.mjs
 
       - name: Build Quartz
-        run: node scripts/build-schemas.mjs
         run: npx quartz build -d docs -v
 
       - name: Deploy to Cloudflare Pages
