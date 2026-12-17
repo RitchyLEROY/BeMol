@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NMR terms - interactive schema</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #6b7280; --line: #d0d7de; --card: #f6f8fa;
+    --c-singlet: #d85a30; --c-quartet: #378add; --c-triplet: #1d9e75; --c-ref: #6b7280; --accent: #7c3aed;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #161b22; --fg: #e6edf3; --muted: #9aa4b2; --line: #30363d; --card: #1f252d;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  /* Fallback when the theme script did not run */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) { --bg: #161b22; --fg: #e6edf3; --muted: #9aa4b2; --line: #30363d; --card: #1f252d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .group { margin: 8px 0; }
+  .group h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px;
+          padding: 4px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  svg { width: 100%; height: auto; display: block; margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; }
+  svg text { font-family: system-ui, sans-serif; }
+  svg text:not([fill]) { fill: var(--fg); }
+  .muted { fill: var(--muted) !important; }
+  .band { opacity: .07; cursor: pointer; transition: opacity .15s; }
+  .band:hover { opacity: .18; }
+  .band.on { opacity: .28; }
+  .ov { opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .ov.on { opacity: 1; }
+  #card { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+          border-radius: 8px; padding: 10px 14px; min-height: 96px; }
+  #card h3 { margin: 0 0 4px; font-size: 16px; }
+  #card p { margin: 0; }
+  #card .more { margin-top: 8px; font-size: 13px; }
+  #card a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  #card a:hover { text-decoration: underline; }
+  .chips.level { margin-top: 6px; padding-left: 10px; border-left: 2px solid var(--line); }
+  .chip.parent { border-color: var(--accent); color: var(--accent); }
+  .crumbs { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .crumb, .ref { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
+  .crumb:hover { text-decoration: underline; }
+  .ref { border-bottom: 1px dotted var(--accent); }
+  #card .backrefs { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  #card .backrefs + .trail { margin-top: 8px; padding-top: 0; border-top: 0; }
+  #card .trail { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  #card .specifics { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--line); }
+  #card .specifics p { margin: 0; }
+  .specifics-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  #card .refs { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  #card .refs ul { margin: 2px 0 0; padding-left: 18px; }
+  #card .muted-text { color: var(--muted); }
+  #card .more { margin-top: 8px; }
+  .cite, #card a.cite { color: var(--accent); text-decoration: none; font-weight: 400; border-bottom: 1px dotted var(--accent); }
+  #card code { font-size: 90%; background: color-mix(in srgb, var(--fg) 8%, transparent); padding: 0 3px; border-radius: 3px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+</style>
+<script>
+// ---------- Theme sync with the Quartz site (dark / light) ----------
+(function () {
+  "use strict";
+  var root = document.documentElement;
+
+  // Quartz keeps the theme in the "saved-theme" attribute of <html>
+  // and in localStorage under the key "theme".
+  function detectTheme() {
+    try {
+      if (window.parent !== window) {
+        var t = window.parent.document.documentElement.getAttribute("saved-theme");
+        if (t === "dark" || t === "light") return t;
+      }
+    } catch (e) { /* cross-origin parent: fall through */ }
+    try {
+      var saved = localStorage.getItem("theme");
+      if (saved === "dark" || saved === "light") return saved;
+    } catch (e) { /* storage unavailable */ }
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  // When embedded in a same-origin page, reuse the site's own colours (Quartz CSS variables).
+  function syncSiteColors() {
+    var map = { "--bg": "--light", "--fg": "--dark", "--muted": "--gray", "--line": "--lightgray", "--accent": "--secondary" };
+    var cs = null;
+    try {
+      if (window.parent !== window) cs = window.parent.getComputedStyle(window.parent.document.documentElement);
+    } catch (e) { cs = null; }
+    var ok = !!cs && !!cs.getPropertyValue("--light").trim();
+    Object.keys(map).forEach(function (k) {
+      if (ok) root.style.setProperty(k, cs.getPropertyValue(map[k]).trim());
+      else root.style.removeProperty(k);
+    });
+    if (ok) root.style.setProperty("--card", "color-mix(in srgb, var(--fg) 5%, var(--bg))");
+    else root.style.removeProperty("--card");
+  }
+
+  function apply() {
+    root.setAttribute("data-theme", detectTheme());
+    syncSiteColors();
+  }
+  apply();
+
+  // React to theme changes made on the site
+  try {
+    if (window.parent !== window) {
+      new MutationObserver(apply).observe(window.parent.document.documentElement,
+        { attributes: true, attributeFilter: ["saved-theme"] });
+    }
+  } catch (e) { /* ignore */ }
+  window.addEventListener("storage", function (e) { if (e.key === "theme") apply(); });
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    var onMq = function () { try { if (!localStorage.getItem("theme")) apply(); } catch (e) { apply(); } };
+    if (mq.addEventListener) mq.addEventListener("change", onMq);
+  }
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>NMR terms - interactive schema</h1>
+  <p class="sub">Example: <sup>1</sup>H spectrum of ethyl acetate, CH<sub>3</sub>-CO-O-CH<sub>2</sub>-CH<sub>3</sub>. Click a term, or click a signal on the spectrum. Terms with sub-terms open a nested row of chips.</p>
+
+  <div id="chips"></div>
+
+  <svg id="spectrum" viewBox="0 0 760 330" role="img" aria-label="Annotated 1H NMR spectrum of ethyl acetate"></svg>
+
+  <div id="card"></div>
+  <p class="hint">Splitting is exaggerated for readability (real J values are much smaller than the width of a signal on this scale).</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+
+  var svg = document.getElementById("spectrum");
+
+  // ---------- Spectrum geometry ----------
+  var X0 = 50, X1 = 730, PPM_L = 5, PPM_R = -0.5, BASE = 250;
+  function sx(p) { return X0 + (PPM_L - p) / (PPM_L - PPM_R) * (X1 - X0); }
+
+  var K = 60;          // height scale
+  var JD = 0.07;       // exaggerated line spacing (ppm)
+  var W = 0.012;       // Lorentzian half-width (ppm)
+  var GROUPS = [
+    { id: "quartet", shift: 4.12, H: 2, offs: [-1.5, -0.5, 0.5, 1.5], wts: [1, 3, 3, 1], color: "var(--c-quartet)", short: "q", n: "3 H → 4 lines" },
+    { id: "singlet", shift: 2.05, H: 3, offs: [0], wts: [1], color: "var(--c-singlet)", short: "s", n: "0 H → 1 line" },
+    { id: "triplet", shift: 1.26, H: 3, offs: [-1, 0, 1], wts: [1, 2, 1], color: "var(--c-triplet)", short: "t", n: "2 H → 3 lines" }
+  ];
+  var TMS = { shift: 0, height: 110 };
+
+  // Build the list of lines {x (ppm), h (px)}
+  var lines = [];
+  GROUPS.forEach(function (g) {
+    var sum = g.wts.reduce(function (a, b) { return a + b; }, 0);
+    g.lines = g.offs.map(function (o, i) {
+      var ln = { ppm: g.shift + o * JD, h: K * g.H * g.wts[i] / sum };
+      lines.push(ln); return ln;
+    });
+  });
+  lines.push({ ppm: TMS.shift, h: TMS.height });
+
+  // ---------- SVG helpers ----------
+  function el(name, attrs, parent, text) {
+    var e = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text !== undefined) e.textContent = text;
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function ov(terms, parent) { return el("g", { "class": "ov", "data-terms": terms }, parent); }
+
+  // ---------- Bands (clickable signal regions) ----------
+  function band(cx, color, terms, primary) {
+    return el("rect", {
+      x: sx(cx + 0.27), y: 20, width: sx(cx - 0.27) - sx(cx + 0.27), height: BASE - 20,
+      fill: color, "class": "band", "data-terms": terms, "data-primary": primary
+    });
+  }
+  band(TMS.shift, "var(--c-ref)", "tms shielding", "tms");
+  band(1.26, "var(--c-triplet)", "triplet signal shielding multiplicity", "triplet");
+  band(2.05, "var(--c-singlet)", "singlet signal multiplicity", "singlet");
+  band(4.12, "var(--c-quartet)", "quartet signal deshielding multiplicity", "quartet");
+
+  // ---------- Spectrum trace ----------
+  var d = "", step = 0.003;
+  for (var p = PPM_L; p >= PPM_R; p -= step) {
+    var y = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var t = (p - lines[i].ppm) / W;
+      y += lines[i].h / (1 + t * t);
+    }
+    d += (d ? "L" : "M") + sx(p).toFixed(1) + "," + (BASE - y).toFixed(1);
+  }
+  el("path", { d: d, fill: "none", stroke: "var(--fg)", "stroke-width": 1.3, "pointer-events": "none" });
+
+  // ---------- Axis ----------
+  el("line", { x1: X0, y1: BASE, x2: X1, y2: BASE, stroke: "var(--fg)", "stroke-width": 1 });
+  for (var v = 0; v <= 5; v++) {
+    el("line", { x1: sx(v), y1: BASE, x2: sx(v), y2: BASE + 5, stroke: "var(--fg)" });
+    el("text", { x: sx(v), y: BASE + 19, "text-anchor": "middle", "font-size": 11 }, null, String(v));
+  }
+  el("text", { x: (X0 + X1) / 2, y: BASE + 36, "text-anchor": "middle", "font-size": 12, "class": "muted" }, null, "δ (ppm)");
+
+  // Group labels (which part of the molecule)
+  var mol = el("text", { x: X0, y: 14, "font-size": 12 });
+  [["CH₃", "var(--c-singlet)"], ["–CO–O–", "var(--fg)"], ["CH₂", "var(--c-quartet)"], ["–", "var(--fg)"], ["CH₃", "var(--c-triplet)"]]
+    .forEach(function (s) {
+      var ts = el("tspan", { fill: s[1], "font-weight": s[1] === "var(--fg)" ? 400 : 700 }, mol, s[0]);
+      ts.style.fill = s[1];
+    });
+
+  // ---------- Overlays ----------
+  // Chemical shift: dashed guides + values
+  var g = ov("shift");
+  [[4.12, "4.12"], [2.05, "2.05"], [1.26, "1.26"], [0, "0.00"]].forEach(function (s) {
+    el("line", { x1: sx(s[0]), y1: 34, x2: sx(s[0]), y2: BASE, stroke: "var(--accent)", "stroke-dasharray": "4 3" }, g);
+    el("text", { x: sx(s[0]), y: 30, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "var(--accent)" }, g, "δ " + s[1]);
+  });
+
+  // ppm: highlight axis
+  g = ov("ppm");
+  el("line", { x1: X0, y1: BASE, x2: X1, y2: BASE, stroke: "var(--accent)", "stroke-width": 4 }, g);
+  el("text", { x: X1 - 4, y: BASE - 8, "text-anchor": "end", "font-size": 12, fill: "var(--accent)", "font-weight": 700 }, g, "1 ppm = 1 part per million of the spectrometer frequency");
+
+  // TMS
+  g = ov("tms");
+  el("text", { x: sx(0), y: 126, "text-anchor": "middle", "font-size": 12, fill: "var(--accent)", "font-weight": 700 }, g, "TMS");
+  el("text", { x: sx(0), y: 112, "text-anchor": "middle", "font-size": 11, fill: "var(--accent)" }, g, "δ = 0");
+
+  // Downfield / upfield arrows
+  g = ov("downfield");
+  el("line", { x1: 330, y1: BASE + 58, x2: 70, y2: BASE + 58, stroke: "var(--accent)", "stroke-width": 2 }, g);
+  el("path", { d: "M70,308 l10,-5 v10 z", fill: "var(--accent)" }, g);
+  el("text", { x: 200, y: BASE + 52, "text-anchor": "middle", "font-size": 12, fill: "var(--accent)", "font-weight": 700 }, g, "downfield (higher δ)");
+  g = ov("upfield");
+  el("line", { x1: 430, y1: BASE + 58, x2: 710, y2: BASE + 58, stroke: "var(--accent)", "stroke-width": 2 }, g);
+  el("path", { d: "M710,308 l-10,-5 v10 z", fill: "var(--accent)" }, g);
+  el("text", { x: 570, y: BASE + 52, "text-anchor": "middle", "font-size": 12, fill: "var(--accent)", "font-weight": 700 }, g, "upfield (lower δ)");
+
+  // Shielding / deshielding notes
+  g = ov("deshielding");
+  el("text", { x: sx(4.12), y: 98, "text-anchor": "middle", "font-size": 11, fill: "var(--accent)", "font-weight": 700 }, g, "next to O");
+  el("text", { x: sx(4.12), y: 112, "text-anchor": "middle", "font-size": 11, fill: "var(--accent)" }, g, "deshielded");
+  g = ov("shielding");
+  [[1.26, 98], [0, 128]].forEach(function (s) {
+    el("text", { x: sx(s[0]), y: s[1], "text-anchor": "middle", "font-size": 11, fill: "var(--accent)", "font-weight": 700 }, g, "shielded");
+  });
+
+  // Signal / multiplicity labels
+  g = ov("signal");
+  [["quartet", 4.12], ["singlet", 2.05], ["triplet", 1.26]].forEach(function (s, i) {
+    el("text", { x: sx(s[1]), y: 36, "text-anchor": "middle", "font-size": 12, fill: "var(--accent)", "font-weight": 700 }, g, "signal " + (i + 1));
+  });
+  g = ov("multiplicity");
+  GROUPS.forEach(function (gr) {
+    var top = BASE - Math.max.apply(null, gr.lines.map(function (l) { return l.h; }));
+    el("text", { x: sx(gr.shift), y: top - 12, "text-anchor": "middle", "font-size": 16, fill: "var(--accent)", "font-weight": 700 }, g, gr.short);
+  });
+  GROUPS.forEach(function (gr) {
+    var gg = ov(gr.id);
+    var top = BASE - Math.max.apply(null, gr.lines.map(function (l) { return l.h; }));
+    var names = { q: "quartet", s: "singlet", t: "triplet" };
+    gr.lines.forEach(function (l) {
+      el("circle", { cx: sx(l.ppm), cy: BASE - l.h, r: 3.5, fill: "var(--accent)" }, gg);
+    });
+    el("text", { x: sx(gr.shift), y: top - 12, "text-anchor": "middle", "font-size": 13, fill: "var(--accent)", "font-weight": 700 }, gg,
+      names[gr.short] + " (" + gr.lines.length + (gr.lines.length > 1 ? " lines" : " line") + ")");
+  });
+
+  // n+1 rule
+  g = ov("nplus1");
+  GROUPS.forEach(function (gr) {
+    var top = BASE - Math.max.apply(null, gr.lines.map(function (l) { return l.h; }));
+    el("text", { x: sx(gr.shift), y: top - 12, "text-anchor": "middle", "font-size": 11, fill: "var(--accent)", "font-weight": 700 }, g, gr.n);
+  });
+
+  // Coupling constant J
+  g = ov("j");
+  [GROUPS[0], GROUPS[2]].forEach(function (gr) {
+    var a = gr.lines[0], b = gr.lines[1];
+    var yb = BASE - Math.max.apply(null, gr.lines.map(function (l) { return l.h; })) - 14;
+    var xa = sx(a.ppm), xb = sx(b.ppm);
+    el("path", { d: "M" + xa + "," + (yb + 6) + " V" + yb + " H" + xb + " V" + (yb + 6), fill: "none", stroke: "var(--accent)", "stroke-width": 1.8 }, g);
+    el("text", { x: (xa + xb) / 2, y: yb - 5, "text-anchor": "middle", "font-size": 12, fill: "var(--accent)", "font-weight": 700 }, g, "J ≈ 7 Hz");
+  });
+
+  // Integration
+  g = ov("integration");
+  GROUPS.forEach(function (gr) {
+    var yb = 60, h = gr.H * 8, xa = sx(gr.shift + 0.25), xb = sx(gr.shift - 0.25), xm = (xa + xb) / 2;
+    el("path", {
+      d: "M" + xa + "," + yb + " L" + (xm - 10) + "," + yb + " C" + xm + "," + yb + " " + xm + "," + (yb - h) + " " + (xm + 10) + "," + (yb - h) + " L" + xb + "," + (yb - h),
+      fill: "none", stroke: "var(--accent)", "stroke-width": 2
+    }, g);
+    el("text", { x: xm, y: yb - h - 6, "text-anchor": "middle", "font-size": 13, fill: "var(--accent)", "font-weight": 700 }, g, gr.H + " H");
+  });
+
+  // ---------- Peak anatomy: zoomed inset on the singlet ----------
+  (function () {
+    var ALL = "peak maximum position intensity height width fwhm area";
+    var ACC = "var(--accent)";
+    var cx = 290, by = 195, H = 120, HW = 20;      // centre x, baseline y, height, half-width at half height (px)
+    var apexY = by - H, halfY = by - H / 2, xa = cx - 68, xb = cx + 82;
+    function py(dx) { return by - H / (1 + (dx / HW) * (dx / HW)); }
+    var curve = "";
+    for (var dx = xa - cx; dx <= xb - cx; dx += 2) {
+      curve += (curve ? "L" : "M") + (cx + dx).toFixed(1) + "," + py(dx).toFixed(1);
+    }
+    function label(parent, x, y, txt, anchor, size) {
+      return el("text", { x: x, y: y, "text-anchor": anchor || "start", "font-size": size || 11, "font-weight": 700, fill: ACC }, parent, txt);
+    }
+    function arrowhead(parent, x, y, up) {
+      el("path", { d: "M" + x + "," + y + " l-4," + (up ? 9 : -9) + " h8 z", fill: ACC }, parent);
+    }
+
+    // Frame, baseline, curve and the zoom connector (shown for every peak term)
+    var base = ov(ALL);
+    el("rect", { x: 198, y: 40, width: 182, height: 185, rx: 6, fill: "var(--bg)", stroke: "var(--line)" }, base);
+    el("text", { x: 206, y: 54, "font-size": 10, "class": "muted" }, base, "zoom on the singlet (2.05 ppm)");
+    el("line", { x1: 205, y1: by, x2: 372, y2: by, stroke: "var(--muted)" }, base);
+    el("path", { d: curve, fill: "none", stroke: "var(--fg)", "stroke-width": 1.8 }, base);
+    var rx = sx(2.05), ry = BASE - GROUPS[1].lines[0].h;
+    el("circle", { cx: rx, cy: ry, r: 9, fill: "none", stroke: "var(--muted)", "stroke-dasharray": "3 2" }, base);
+    el("line", { x1: rx - 9, y1: ry, x2: 380, y2: ry, stroke: "var(--muted)", "stroke-dasharray": "3 2" }, base);
+
+    var g;
+    g = ov("peak", base);
+    el("path", { d: curve, fill: "none", stroke: ACC, "stroke-width": 3 }, g);
+    label(g, 226, 158, "peak", "start", 13);
+
+    g = ov("maximum", base);
+    el("circle", { cx: cx, cy: apexY, r: 5, fill: ACC }, g);
+    label(g, cx + 10, apexY - 3, "maximum", "start", 12);
+
+    g = ov("position", base);
+    el("line", { x1: cx, y1: apexY, x2: cx, y2: by + 7, stroke: ACC, "stroke-width": 1.5, "stroke-dasharray": "4 3" }, g);
+    el("circle", { cx: cx, cy: apexY, r: 3.5, fill: ACC }, g);
+    label(g, cx, by + 19, "position: δ 2.05 ppm", "middle");
+
+    g = ov("intensity", base);
+    el("line", { x1: 212, y1: by, x2: 212, y2: 66, stroke: ACC, "stroke-width": 1.5 }, g);
+    arrowhead(g, 212, 60, true);
+    el("line", { x1: 212, y1: apexY, x2: cx, y2: apexY, stroke: ACC, "stroke-dasharray": "4 3" }, g);
+    el("circle", { cx: 212, cy: apexY, r: 3.5, fill: ACC }, g);
+    label(g, 219, apexY - 6, "intensity", "start");
+
+    g = ov("height", base);
+    el("line", { x1: cx, y1: apexY, x2: 328, y2: apexY, stroke: ACC, "stroke-dasharray": "4 3" }, g);
+    el("line", { x1: 328, y1: apexY + 8, x2: 328, y2: by - 8, stroke: ACC, "stroke-width": 1.5 }, g);
+    arrowhead(g, 328, apexY, true);
+    arrowhead(g, 328, by, false);
+    label(g, 334, (apexY + by) / 2 + 4, "height", "start");
+
+    g = ov("width fwhm", base);
+    el("line", { x1: xa, y1: halfY, x2: xb, y2: halfY, stroke: "var(--muted)", "stroke-dasharray": "2 3" }, g);
+    [-HW, HW].forEach(function (o) {
+      el("line", { x1: cx + o, y1: halfY, x2: cx + o, y2: by, stroke: ACC, "stroke-dasharray": "3 3" }, g);
+      el("line", { x1: cx + o, y1: halfY - 5, x2: cx + o, y2: halfY + 5, stroke: ACC, "stroke-width": 2 }, g);
+    });
+    el("line", { x1: cx - HW, y1: halfY, x2: cx + HW, y2: halfY, stroke: ACC, "stroke-width": 3 }, g);
+    label(g, xa, halfY - 5, "½ h", "start", 10);
+    label(g, cx, by + 19, "width at half height (FWHM)", "middle");
+
+    g = ov("area", base);
+    el("path", { d: curve + "L" + xb + "," + by + "L" + xa + "," + by + "Z", fill: ACC, "fill-opacity": 0.3, stroke: "none" }, g);
+    label(g, cx, by - 12, "area", "middle", 12);
+    label(g, cx, by + 19, "area ∝ number of nuclei", "middle");
+  })();
+
+  // ---------- Data: generated from the glossary notes by scripts/build-schemas.mjs ----------
+  // <name>.html loads <name>.json from the same folder.
+  var dataUrl = location.pathname.replace(/\.html?$/, "") + ".json";
+  // Site root, to build links to the glossary notes (e.g. "/" or "/my-repo/")
+  var siteRoot = (function () {
+    var m = location.pathname.match(/^(.*\/)static\/schemas\//);
+    return m ? m[1] : "/";
+  })();
+
+  var chipsBox = document.getElementById("chips"), card = document.getElementById("card");
+  var TERMS = [], BIB = {}, termGroups = [];
+  var byId = {}, kids = {}, overlayTerm = {}, backrefs = {}, current = null, trail = [];
+
+  // Calls fn(name, shownText) for every {{...}} token of a text
+  function eachToken(text, fn) {
+    if (!text) return;
+    var re = /\{\{([^}|]+)(?:\|([^}]*))?\}\}/g, m;
+    while ((m = re.exec(text))) fn(m[1], m[2]);
+  }
+
+  // [root, ..., id]
+  function pathTo(id) {
+    var path = [], t = byId[id];
+    while (t) { path.unshift(t.id); t = t.parent ? byId[t.parent] : null; }
+    return path;
+  }
+
+  function makeChip(t, path) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = t.label;
+    if (t.id === current) b.classList.add("on");
+    else if (path.indexOf(t.id) !== -1) b.classList.add("parent");
+    b.addEventListener("click", function () { select(t.id); });
+    return b;
+  }
+
+  function renderChips() {
+    var path = pathTo(current);
+    var hadFocus = chipsBox.contains(document.activeElement);
+    chipsBox.innerHTML = "";
+    termGroups.forEach(function (c) {
+      var grp = document.createElement("div"); grp.className = "group";
+      var h = document.createElement("h2"); h.textContent = c; grp.appendChild(h);
+      var row = document.createElement("div"); row.className = "chips"; grp.appendChild(row);
+      TERMS.filter(function (t) { return t.group === c && !t.parent; })
+        .forEach(function (t) { row.appendChild(makeChip(t, path)); });
+      // One extra, further indented row per level of the selected branch
+      var owner = byId[path[0]];
+      if (owner && owner.group === c) {
+        path.forEach(function (id, i) {
+          if (!kids[id]) return;
+          var sub = document.createElement("div"); sub.className = "chips level";
+          sub.style.marginLeft = (14 * (i + 1)) + "px";
+          kids[id].forEach(function (t) { sub.appendChild(makeChip(t, path)); });
+          grp.appendChild(sub);
+        });
+      }
+      chipsBox.appendChild(grp);
+    });
+    if (hadFocus) { var f = chipsBox.querySelector(".chip.on"); if (f) f.focus(); }
+  }
+
+  // (Author, year) citation, with the full reference as tooltip
+  function renderCite(keys) {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(document.createTextNode("("));
+    keys.forEach(function (k, i) {
+      if (i) frag.appendChild(document.createTextNode("; "));
+      var b = BIB[k], el;
+      if (b && b.url) { el = document.createElement("a"); el.href = b.url; el.target = "_blank"; el.rel = "noopener"; }
+      else { el = document.createElement("span"); }
+      el.className = "cite";
+      el.textContent = b ? b.short : k;
+      el.title = b ? b.full : "Unknown reference";
+      frag.appendChild(el);
+    });
+    frag.appendChild(document.createTextNode(")"));
+    return frag;
+  }
+
+  // One {{...}} token: {{id|text}} term, {{cite:key1,key2}} citation, {{url:target|text}} link
+  function renderToken(inner) {
+    var bar = inner.indexOf("|");
+    var name = bar === -1 ? inner : inner.slice(0, bar);
+    var shown = bar === -1 ? "" : inner.slice(bar + 1);
+    if (name.indexOf("cite:") === 0) return renderCite(name.slice(5).split(","));
+    if (name.indexOf("url:") === 0) {
+      var u = name.slice(4), a = document.createElement("a");
+      var absolute = /^[a-z][a-z0-9+.-]*:/i.test(u);
+      a.href = absolute ? u : siteRoot + encodeURI(u.replace(/^\//, ""));
+      a.textContent = shown || u;
+      if (absolute) { a.target = "_blank"; a.rel = "noopener"; } else { a.target = "_top"; }
+      return a;
+    }
+    var target = byId[name];
+    var r = document.createElement("button");
+    r.type = "button"; r.className = "ref";
+    r.textContent = shown || (target ? target.label : name);
+    if (target) r.addEventListener("click", function () { select(target.id, { link: true }); });
+    else r.disabled = true;
+    return r;
+  }
+
+  // Safe inline rendering (DOM only): tokens, **bold**, *italic*, `code`, <sup>, <sub>
+  function renderInline(parent, text) {
+    var re = /\{\{[^}]*\}\}|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|<sup>[\s\S]*?<\/sup>|<sub>[\s\S]*?<\/sub>/g;
+    var last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var tok = m[0], node;
+      if (tok.slice(0, 2) === "{{") node = renderToken(tok.slice(2, -2));
+      else if (tok.slice(0, 2) === "**") { node = document.createElement("strong"); renderInline(node, tok.slice(2, -2)); }
+      else if (tok[0] === "*") { node = document.createElement("em"); renderInline(node, tok.slice(1, -1)); }
+      else if (tok[0] === "`") { node = document.createElement("code"); node.textContent = tok.slice(1, -1); }
+      else if (tok.slice(0, 5) === "<sup>") { node = document.createElement("sup"); renderInline(node, tok.slice(5, -6)); }
+      else { node = document.createElement("sub"); renderInline(node, tok.slice(5, -6)); }
+      parent.appendChild(node);
+      last = re.lastIndex;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function termButton(t) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "ref"; b.textContent = t.label;
+    b.addEventListener("click", function () { select(t.id, { link: true }); });
+    return b;
+  }
+
+  function termList(prefix, ids, className) {
+    var p = document.createElement("p"); p.className = className;
+    p.appendChild(document.createTextNode(prefix));
+    ids.forEach(function (id, i) {
+      if (i) p.appendChild(document.createTextNode(" · "));
+      p.appendChild(termButton(byId[id]));
+    });
+    return p;
+  }
+
+  // opts.link: reached through a link in a definition (the previous term joins the trail)
+  // opts.back: reached through the trail (it is cut back to that point)
+  // otherwise (chip, band, breadcrumb): a fresh start, the trail is emptied
+  function select(id, opts) {
+    var term = byId[id];
+    if (!term) return;
+    opts = opts || {};
+    if (opts.back) {
+      trail = trail.slice(0, Math.max(0, trail.indexOf(id)));
+    } else if (opts.link) {
+      if (current && current !== id) {
+        var at = trail.indexOf(id);
+        if (at !== -1) trail = trail.slice(0, at);
+        else trail.push(current);
+      }
+    } else {
+      trail = [];
+    }
+    current = id;
+    renderChips();
+
+    var key = term.overlay;
+    Array.prototype.forEach.call(svg.querySelectorAll(".ov, .band"), function (n) {
+      var list = (n.getAttribute("data-terms") || "").split(" ");
+      n.classList.toggle("on", !!key && list.indexOf(key) !== -1);
+    });
+
+    card.innerHTML = "";
+    var path = pathTo(id);
+    if (path.length > 1) {
+      var crumbs = document.createElement("div"); crumbs.className = "crumbs";
+      path.slice(0, -1).forEach(function (pid) {
+        var c = document.createElement("button");
+        c.type = "button"; c.className = "crumb"; c.textContent = byId[pid].label;
+        c.addEventListener("click", function () { select(pid); });
+        crumbs.appendChild(c);
+        crumbs.appendChild(document.createTextNode(" › "));
+      });
+      crumbs.appendChild(document.createTextNode(term.label));
+      card.appendChild(crumbs);
+    }
+
+    var h = document.createElement("h3"); h.textContent = term.label;
+    card.appendChild(h);
+    var p = document.createElement("p");
+    if (term.definition) renderInline(p, term.definition);
+    else { p.className = "muted-text"; p.textContent = "No definition yet."; }
+    card.appendChild(p);
+
+    if (term.specifics) {
+      var spec = document.createElement("div"); spec.className = "specifics";
+      var lab = document.createElement("span"); lab.className = "specifics-label"; lab.textContent = "In this schema";
+      var sp = document.createElement("p"); renderInline(sp, term.specifics);
+      spec.appendChild(lab); spec.appendChild(sp);
+      card.appendChild(spec);
+    }
+
+    if (kids[id]) card.appendChild(termList("Sub-terms: ", kids[id].map(function (t) { return t.id; }), "more"));
+    if (term.related) card.appendChild(termList("See also: ", term.related, "more"));
+
+    var cites = [];
+    [term.definition, term.specifics].forEach(function (text) {
+      eachToken(text, function (name) {
+        if (name.indexOf("cite:") === 0) name.slice(5).split(",").forEach(function (k) { if (cites.indexOf(k) === -1) cites.push(k); });
+      });
+    });
+    if (cites.length) {
+      var refs = document.createElement("div"); refs.className = "refs";
+      var rl = document.createElement("span"); rl.className = "specifics-label"; rl.textContent = "References";
+      var ul = document.createElement("ul");
+      cites.forEach(function (k) {
+        var b = BIB[k], li = document.createElement("li");
+        li.appendChild(document.createTextNode(b ? b.full : k + " (unknown reference)"));
+        if (b && b.url) {
+          var link = document.createElement("a");
+          link.href = b.url; link.target = "_blank"; link.rel = "noopener";
+          link.textContent = "↗"; link.title = b.url; link.className = "cite";
+          li.appendChild(document.createTextNode(" ")); li.appendChild(link);
+        }
+        ul.appendChild(li);
+      });
+      refs.appendChild(rl); refs.appendChild(ul);
+      card.appendChild(refs);
+    }
+
+    var a = document.createElement("a");
+    a.href = siteRoot + encodeURI(term.slug);
+    a.textContent = "Open the glossary note →";
+    a.target = "_top";
+    var more = document.createElement("p"); more.className = "more"; more.appendChild(a);
+    card.appendChild(more);
+
+    if (backrefs[id] && backrefs[id].length) card.appendChild(termList("Referenced by: ", backrefs[id], "backrefs"));
+
+    if (trail.length) {
+      var tr = document.createElement("p"); tr.className = "trail";
+      tr.appendChild(document.createTextNode("Came from: "));
+      trail.forEach(function (tid, i) {
+        if (i) tr.appendChild(document.createTextNode(" › "));
+        var tb = document.createElement("button");
+        tb.type = "button"; tb.className = "ref"; tb.textContent = byId[tid].label;
+        tb.addEventListener("click", function () { select(tid, { back: true }); });
+        tr.appendChild(tb);
+      });
+      card.appendChild(tr);
+    }
+  }
+
+  // Click on a signal of the spectrum: select the term that owns that drawing
+  Array.prototype.forEach.call(svg.querySelectorAll(".band"), function (b) {
+    b.addEventListener("click", function () {
+      var tid = overlayTerm[b.getAttribute("data-primary")];
+      if (tid) select(tid);
+    });
+  });
+
+  function init(data) {
+    TERMS = data.terms || [];
+    BIB = data.bibliography || {};
+    termGroups = (data.groups || []).map(function (g) { return g.name; });
+    TERMS.forEach(function (t) {
+      byId[t.id] = t;
+      if (t.parent) (kids[t.parent] = kids[t.parent] || []).push(t);
+      if (t.overlay && !(t.overlay in overlayTerm)) overlayTerm[t.overlay] = t.id;
+    });
+    // "Referenced by": terms whose definition links to this one
+    TERMS.forEach(function (t) {
+      [t.definition, t.specifics].forEach(function (text) {
+        eachToken(text, function (name) {
+          if (name === t.id || !byId[name]) return;
+          var list = (backrefs[name] = backrefs[name] || []);
+          if (list.indexOf(t.id) === -1) list.push(t.id);
+        });
+      });
+    });
+    // Overlays named in the notes but not drawn in this HTML file
+    var drawn = {};
+    Array.prototype.forEach.call(svg.querySelectorAll("[data-terms]"), function (n) {
+      n.getAttribute("data-terms").split(" ").forEach(function (k) { drawn[k] = true; });
+    });
+    TERMS.forEach(function (t) {
+      if (t.overlay && !drawn[t.overlay]) console.warn("[" + data.schema + "] no drawing for schoverlay \"" + t.overlay + "\" (note: " + t.title + ")");
+    });
+    var first = TERMS.filter(function (t) { return !t.parent; })[0];
+    if (first) select(first.id);
+    else card.textContent = "This schema has no terms yet.";
+  }
+
+  card.textContent = "Loading…";
+  fetch(dataUrl, { cache: "no-cache" })
+    .then(function (r) {
+      if (!r.ok) throw new Error(r.status + " " + r.statusText);
+      return r.json();
+    })
+    .then(init)
+    .catch(function (e) {
+      card.textContent = "Could not load " + dataUrl + " (" + e.message + "). The page must be served over HTTP, after running scripts/build-schemas.mjs.";
+    });
+})();
+</script>
+</body>
+</html>
