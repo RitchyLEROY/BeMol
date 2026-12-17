@@ -52,7 +52,7 @@ jobs:
       - name: Build interactive schemas
         run: |
           npm install --no-save yaml
-          node scripts/build-schemas.mjs
+          node scripts/build-schemas.mjs --content content/Glossary
 
       - name: Build Quartz
         run: npx quartz build
