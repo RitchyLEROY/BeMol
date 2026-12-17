@@ -49,6 +49,11 @@ jobs:
       - name: Install Quartz plugins
         run: npx quartz plugin install --from-config
 
+      - name: Build interactive schemas
+        run: |
+          npm install --no-save yaml
+          node scripts/build-schemas.mjs
+
       - name: Build Quartz
         run: npx quartz build
 
