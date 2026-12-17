@@ -1,7 +1,7 @@
 ---
 title: "Chemical shift"
 tags: [NMR]
-definition: "Position of a signal on the horizontal axis, measured relative to a reference. It reflects the electronic environment of the nucleus. [@harris2001]"
+definition: "Position of a signal on the horizontal axis, measured relative to a reference. It reflects the electronic environment of the nucleus."
 schemas:
   - schname: nmr-1h
     schgroup: Position
