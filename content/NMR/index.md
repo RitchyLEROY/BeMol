@@ -1,1 +1,1 @@
-See the full list of [[nmr-terms.base|NMR terms]].
+See the full list of ![[NMR-terms.base|NMR terms]].
