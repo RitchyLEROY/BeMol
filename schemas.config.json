@@ -1,5 +1,5 @@
 {
   "pages": {
-    "nmr-1h": { "file": "content/NMR terms.md", "title": "NMR terms", "tag": "NMR" }
+    "nmr-1h": { "file": "content/NMR/NMR terms.md", "title": "NMR terms", "tag": "NMR" }
   }
 }
